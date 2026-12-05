@@ -4,8 +4,18 @@ import { RequestContextService } from 'src/core/context/request-context.service'
 import { HeaderValidatorInterceptor } from './header-validator.interceptor';
 
 describe('HeaderValidatorInterceptor', () => {
+  const originalEnv = process.env.NODE_ENV;
+
   beforeAll(() => {
     Logger.overrideLogger(false);
+  });
+
+  beforeEach(() => {
+    process.env.NODE_ENV = 'production';
+  });
+
+  afterEach(() => {
+    process.env.NODE_ENV = originalEnv;
   });
 
   it('falls back to default language and time zone when the headers are missing', () => {

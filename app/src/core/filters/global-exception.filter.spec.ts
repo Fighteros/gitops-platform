@@ -1,4 +1,10 @@
-import { ArgumentsHost, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  BadRequestException,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { QueryFailedError } from 'typeorm';
 import { GlobalExceptionFilter } from './global-exception.filter';
 
@@ -19,6 +25,17 @@ const run = (exception: unknown) => {
     body: json.mock.calls[0][0],
   };
 };
+
+const dbDown = () =>
+  new ServiceUnavailableException({
+    status: 'error',
+    details: {
+      database: {
+        status: 'down',
+        message: 'connect ECONNREFUSED 10.0.0.5:5432',
+      },
+    },
+  });
 
 const duplicate = () =>
   new QueryFailedError('INSERT', [], {
@@ -61,6 +78,22 @@ describe('GlobalExceptionFilter', () => {
       expect(body.details).toBeUndefined();
     });
 
+    it('hides the details of a 5xx HttpException', () => {
+      const { status, body } = run(dbDown());
+
+      expect(status).toBe(503);
+      expect(body.details).toBeUndefined();
+      expect(JSON.stringify(body)).not.toContain('10.0.0.5');
+    });
+
+    it('keeps the details of a 4xx HttpException', () => {
+      const { body } = run(
+        new BadRequestException({ message: 'Invalid', details: 'title' }),
+      );
+
+      expect(body.details).toBe('title');
+    });
+
     it('keeps the message of an HttpException', () => {
       const { status, body } = run(new NotFoundException('Note not found'));
 
@@ -78,6 +111,10 @@ describe('GlobalExceptionFilter', () => {
       expect(run(duplicate()).body.details).toBe(
         'Key (title)=(x) already exists',
       );
+    });
+
+    it('returns the details of a 5xx HttpException', () => {
+      expect(JSON.stringify(run(dbDown()).body)).toContain('10.0.0.5');
     });
 
     it('returns the stack of a plain Error', () => {

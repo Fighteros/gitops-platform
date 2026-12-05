@@ -4,12 +4,14 @@ import compression from 'compression';
 import { AppModule } from './app.module';
 
 import { ConfigService } from '@nestjs/config';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
+import { applyTrustProxy } from './core/http/trust-proxy';
 import { DocsModule } from './docs/docs.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bufferLogs: true,
   });
 
@@ -20,6 +22,8 @@ async function bootstrap() {
   app.enableVersioning({
     type: VersioningType.URI,
   });
+
+  applyTrustProxy(app, config.get<number>('app.trustProxyHops') ?? 0);
 
   app.use(helmet());
 

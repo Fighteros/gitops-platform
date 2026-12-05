@@ -18,7 +18,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
 
-    let status = HttpStatus.INTERNAL_SERVER_ERROR;
+    let status: number = HttpStatus.INTERNAL_SERVER_ERROR;
     let message = 'Internal server error';
     let details: string | undefined | null = null;
 
@@ -64,6 +64,10 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         message = exception.message;
         details = exception.stack;
       }
+    }
+
+    if (process.env.NODE_ENV !== 'development' && status >= 500) {
+      details = null;
     }
 
     this.logger.error(
