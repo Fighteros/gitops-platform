@@ -15,6 +15,7 @@ import { ValidationPipe } from './core/pipes/validation.pipe';
 import { DocsModule } from './docs/docs.module';
 import { DatabaseModule } from './modules/database/database.module';
 import { HealthModule } from './modules/health/health.module';
+import { NotesModule } from './modules/notes/notes.module';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { HealthModule } from './modules/health/health.module';
     DocsModule,
     DatabaseModule,
     HealthModule,
+    NotesModule,
   ],
   providers: [
     {
