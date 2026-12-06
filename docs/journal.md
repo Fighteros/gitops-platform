@@ -110,6 +110,54 @@ The key is made on its own line with `api_key=$(openssl rand -hex 32) || fail ..
 
 `set -e` has gaps. A command substitution that can fail goes on its own line, where `set -e` can see it.
 
+## 2026-12-06: Picking the base images
+
+### What I chose
+
+The build and deps stages use `node:22.23.5-trixie-slim`. The runtime stage uses `gcr.io/distroless/nodejs22-debian13:nonroot`.
+
+### Why
+
+- Distroless has no shell and no package manager, only Node and the libraries it needs. That leaves less for an attacker to use, and less for a scanner to flag.
+- `:nonroot` runs as UID 65532. I write `USER 65532:65532` in the Dockerfile because Kubernetes can only check `runAsNonRoot` against a number, and the Deployment will use the same `runAsUser`.
+- Trixie is Debian 13, the same release as the runtime image, and both have Node v22.23.5. If a package ever builds a native addon in the deps stage, it runs on the same glibc it was built against.
+
+### What it costs
+
+- No shell, so `kubectl exec -- sh` won't work. Debugging needs `kubectl debug` with an extra container.
+- `node` isn't on the PATH. The entrypoint is already `/nodejs/bin/node`, so the migration in the init container is args only: `node_modules/typeorm/cli.js migration:run -d dist/modules/database/data-source.js`.
+
+### Size
+
+`docker image ls` shows 396 MB. 161 MB of that is the production `node_modules`. I haven't tried to make it smaller yet.
+
+## 2026-12-06: My container talked to the wrong Postgres
+
+### What broke
+
+The image built fine, but `/health/ready` never answered. `docker ps` showed the container as Up, curl got "connection refused", and a few seconds later `docker logs` said "No such container".
+
+### How I found the cause
+
+- I ran it again without `--rm`, so the logs stayed. After 27 seconds it exited with `password authentication failed for user "notes"`. Nest's TypeORM module tries 9 times, 3 seconds apart, and the app only opens port 8000 after the database connects. So the container was Up the whole time, but nothing listened.
+- The same user and password worked when I connected straight to the `notes-pg` container IP.
+- `netstat.exe` on Windows showed two programs on port 5432: Docker Desktop and `postgres.exe` from a Windows PostgreSQL 18 service. `host.docker.internal` points to Windows, so the app reached that one.
+- The Windows Postgres log had the failed `notes` logins, 3 seconds apart. The `notes-pg` log had none.
+
+### Fix
+
+For local runs I point `DATABASE_HOST` at the `notes-pg` container IP instead of `host.docker.internal`:
+
+```bash
+IP=$(docker inspect notes-pg --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')
+```
+
+The image didn't need a change.
+
+### Lesson
+
+Up in `docker ps` doesn't mean ready, and `--rm` throws away the logs I need. When a login fails, I first check which server I reached, then the password.
+
 ## Entry template
 
 ### Date
