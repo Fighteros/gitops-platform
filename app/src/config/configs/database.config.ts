@@ -15,10 +15,10 @@ export const buildDatabaseOptions = (
   username: env.DATABASE_USERNAME,
   password: env.DATABASE_PASSWORD,
   database: env.DATABASE_NAME,
-  synchronize: env.DATABASE_SYNCHRONIZE === 'true',
+  synchronize: env.DATABASE_SYNCHRONIZE?.trim().toLowerCase() === 'true',
   logging: env.NODE_ENV === 'development',
   ssl:
-    env.DATABASE_SSL === 'true'
+    env.DATABASE_SSL?.trim().toLowerCase() === 'true'
       ? {
           rejectUnauthorized: true,
           ...(env.DATABASE_SSL_CA_FILE && {

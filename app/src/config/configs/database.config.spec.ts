@@ -15,6 +15,12 @@ describe('buildDatabaseOptions', () => {
     ).toBe(true);
   });
 
+  it('reads DATABASE_SYNCHRONIZE like Joi does, ignoring case and outer spaces', () => {
+    expect(
+      buildDatabaseOptions({ DATABASE_SYNCHRONIZE: ' True ' }).synchronize,
+    ).toBe(true);
+  });
+
   it('does not tie TLS to NODE_ENV', () => {
     expect(buildDatabaseOptions({}).ssl).toBe(false);
     expect(buildDatabaseOptions({ NODE_ENV: 'production' }).ssl).toBe(false);
@@ -22,6 +28,12 @@ describe('buildDatabaseOptions', () => {
 
   it('checks the server certificate when DATABASE_SSL is true', () => {
     expect(buildDatabaseOptions({ DATABASE_SSL: 'true' }).ssl).toEqual({
+      rejectUnauthorized: true,
+    });
+  });
+
+  it('reads DATABASE_SSL like Joi does, ignoring case and outer spaces', () => {
+    expect(buildDatabaseOptions({ DATABASE_SSL: ' TRUE ' }).ssl).toEqual({
       rejectUnauthorized: true,
     });
   });

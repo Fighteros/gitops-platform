@@ -19,7 +19,6 @@ export class ResponseInterceptor implements NestInterceptor {
     const request = context.switchToHttp().getRequest<Request>();
 
     const language = request.header('accept-language') || 'en';
-    response.header('X-Powered-By', 'Mint-Ops');
     response.header('Content-Language', language);
 
     return next.handle().pipe(

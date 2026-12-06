@@ -18,7 +18,7 @@ export const buildWinstonConfig = (
               format.colorize({ all: true }),
               format.prettyPrint({ colorize: true }),
               format.label({ label: env.APP_NAME ?? '' }),
-              nestWinstonModuleUtilities.format.nestLike('CRM', {
+              nestWinstonModuleUtilities.format.nestLike('notes-api', {
                 colors: true,
                 appName: true,
                 processId: true,
